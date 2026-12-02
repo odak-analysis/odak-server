@@ -1,0 +1,16 @@
+[project]
+name = "odak-server"
+version = "0.1.0"
+description = "ODAK central server"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "jsonschema==4.26.0",
+    "pytest==9.2.0",
+    "rfc3339-validator==0.1.4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

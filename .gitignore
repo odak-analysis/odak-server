@@ -1,5 +1,10 @@
 # Framework-specific entries are added when the framework is chosen.
 
+# Python development
+.venv/
+__pycache__/
+.pytest_cache/
+
 # Secrets and local settings
 .env
 .env.*

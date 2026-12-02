@@ -2,7 +2,30 @@
 
 The central server of ODAK (Observe, Detect, Analyze, Know). It receives the aggregated numbers that the edge modules in the stores send, and it manages accounts and store links. It never receives video.
 
-This repository currently contains the base files only. The project structure is created with the framework's own generator once the framework is chosen.
+The [aggregate data format](docs/aggregate-format.md) describes what the edge sends to the server. Its [JSON Schema](schemas/aggregate-v1.schema.json) validates example payloads.
+
+## Development setup
+
+Use Python 3.13. From the repository root, create a virtual environment and activate it.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+On Linux or macOS:
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the pinned dependencies and run the tests with the environment active.
+
+```sh
+python -m pip install -r requirements.lock
+python -m pytest
+```
 
 ## Related repositories
 
