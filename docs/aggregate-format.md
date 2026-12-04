@@ -20,7 +20,7 @@ The edge sends one JSON object per payload. [The JSON Schema](../schemas/aggrega
 | `entry_count` | Entry | Non-negative integer count of entry crossings in the hour. |
 | `aisle_id` | Aisle | Server-assigned aisle code within the store, also used in the edge configuration. |
 | `visit_count` | Aisle | Non-negative integer count of visits to the aisle that ended in the hour. |
-| `total_dwell_seconds` | Aisle | Sum of the dwell time for those visits, in non-negative seconds. Fractional seconds are allowed. It is `0` when `visit_count` is `0`; the schema cannot check this, so the receiver rejects such a record. |
+| `total_dwell_seconds` | Aisle | Sum of the dwell time for those visits, in non-negative seconds. Fractional seconds are allowed. It must be `0` when `visit_count` is `0`. |
 
 The server assigns short store and aisle codes. The edge configuration uses those same codes.
 
