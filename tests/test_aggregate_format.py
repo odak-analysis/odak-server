@@ -65,3 +65,17 @@ def test_missing_version(validator, payload):
 
     with pytest.raises(ValidationError):
         validator.validate(payload)
+
+
+def test_dwell_without_visits_rejected(validator, payload):
+    payload["records"][1]["visit_count"] = 0
+
+    with pytest.raises(ValidationError):
+        validator.validate(payload)
+
+
+def test_aisle_without_visits_accepted(validator, payload):
+    payload["records"][1]["visit_count"] = 0
+    payload["records"][1]["total_dwell_seconds"] = 0
+
+    validator.validate(payload)
