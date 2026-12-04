@@ -30,6 +30,8 @@ Count an entry in the store-local hour when the person crosses the entrance line
 
 Each record gives a running total for its key. The entry key is `(store_id, date, hour)`. The aisle key is `(store_id, date, hour, aisle_id)`. On a repeated send for a key, the server replaces the stored totals with the incoming totals. If an entry total of 12 is followed by a total of 15 for the same key, the stored count is 15.
 
+A payload contains at most one record per key. The schema cannot check this, so the receiver rejects a payload that repeats a key.
+
 ## Privacy and versioning
 
 Store and aisle codes identify locations. The date and hour identify a reporting window, and the send timestamp describes the payload. Counts and dwell seconds summarize a whole hour. No field identifies an individual. The schema rejects all extra fields, including track numbers, coordinates, and image data.
