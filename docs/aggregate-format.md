@@ -30,6 +30,8 @@ Count an entry in the store-local hour when the person crosses the entrance line
 
 Each record gives a running total for its key. The entry key is `(store_id, date, hour)`. The aisle key is `(store_id, date, hour, aisle_id)`. On a repeated send for a key, the server replaces the stored totals with the incoming totals. If an entry total of 12 is followed by a total of 15 for the same key, the stored count is 15.
 
+The edge sends a record for every hour it measured, with zero counts when nothing happened. A missing record means the hour was not measured, so the dashboard can tell "no visitors" from "no data".
+
 A payload contains at most one record per key. The schema cannot check this, so the receiver rejects a payload that repeats a key.
 
 ## Privacy and versioning
