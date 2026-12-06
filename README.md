@@ -6,7 +6,28 @@ The [aggregate data format](docs/aggregate-format.md) describes what the edge se
 
 ## Development setup
 
-Use Python 3.13. From the repository root, create a virtual environment and activate it.
+You need Python 3.13 and PostgreSQL (version 16 or later).
+
+### 1. Install PostgreSQL
+
+- **Windows:** install PostgreSQL from https://www.postgresql.org/download/windows/ and remember the password you give the `postgres` user. Add its `bin` folder (for example `C:\Program Files\PostgreSQL\18\bin`) to `PATH` so that `psql` works.
+- **macOS:** `brew install postgresql@18`, then `brew services start postgresql@18`.
+- **Linux (Debian/Ubuntu):** `sudo apt install postgresql`.
+
+### 2. Create the database
+
+Choose a password for the `odak` database user, then run `psql` as the PostgreSQL administrator (`psql -U postgres` on Windows, `sudo -u postgres psql` on Linux, `psql -d postgres` on macOS):
+
+```sql
+CREATE ROLE odak LOGIN CREATEDB PASSWORD 'choose-a-password';
+CREATE DATABASE odak OWNER odak;
+```
+
+`CREATEDB` lets the tests create and drop their own test database.
+
+### 3. Create the virtual environment
+
+From the repository root, create a virtual environment and activate it.
 
 ```powershell
 py -3.13 -m venv .venv
@@ -20,14 +41,87 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 ```
 
-Install the pinned dependencies and run the tests with the environment active.
+Install the pinned dependencies with the environment active.
 
 ```sh
 python -m pip install -r requirements.lock
+```
+
+### 4. Configure the environment
+
+Copy `.env.example` to `.env` and fill in `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. The server reads `.env` on start; real environment variables take precedence. `.env` is ignored by Git: never commit it.
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+| Variable | Meaning |
+|---|---|
+| `DJANGO_SECRET_KEY` | Required. A long random value. |
+| `DJANGO_DEBUG` | `true` only for development. Default `false`. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names. Default `localhost,127.0.0.1`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins allowed to send signed-in POSTs, e.g. the dashboard development server `http://localhost:5173`. |
+| `DJANGO_SECURE_COOKIES` | `true` behind HTTPS, so cookies are sent only over HTTPS. Default `false`. |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database connection. |
+
+### 5. Migrate, create an admin account and run the server
+
+```sh
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Open http://localhost:8000/admin/ and sign in with the account you created.
+
+### 6. Run the tests
+
+```sh
 python -m pytest
 ```
 
-### Add or update a dependency
+The tests need the database server running; they create and remove a separate test database.
+
+## Administration
+
+In the MVP the team manages everything in the Django admin (`/admin/`):
+
+- **Users:** dashboard accounts.
+- **Stores:** code (e.g. `store-01`), name and IANA time zone (e.g. `Europe/Istanbul`), with their aisles and linked accounts. Store and aisle codes are the codes used in the edge configuration and in the [aggregate data format](docs/aggregate-format.md).
+- **Edge token:** select a store in the store list and run *Generate a new edge token*. The token is shown once in the message at the top of the page; copy it into the edge configuration. Only its SHA-256 hash is stored, so it cannot be shown again. Generating a new token replaces the old one.
+- **Store memberships:** which account may see which store.
+
+## API
+
+All endpoints use JSON. Sign-in uses a Django session cookie (`sessionid`, HTTP-only).
+
+### CSRF and cookies
+
+Every unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) must send the CSRF token:
+
+1. Call `GET /api/auth/session` first. It always sets the `csrftoken` cookie, whether or not you are signed in.
+2. Send the cookie value in the `X-CSRFToken` header of each unsafe request.
+
+During development the dashboard forwards `/api` to this server from its Vite development server, so the browser sees one origin and sends the cookies. Add the development server origin (for example `http://localhost:5173`) to `DJANGO_CSRF_TRUSTED_ORIGINS`.
+
+### Endpoints
+
+| Method and path | Result |
+|---|---|
+| `GET /api/auth/session` | `200 {"user": {"username": "..."}}` when signed in, otherwise `401`. Sets the CSRF cookie. |
+| `POST /api/auth/login` with `{"username": "...", "password": "..."}` | `200 {"user": {...}}`; `401` for a wrong username or password; `400` for a malformed body; `403` without a CSRF token. |
+| `POST /api/auth/logout` | `204`. Ends the session. |
+
+Errors have the form `{"detail": "message"}`.
+
+### Access rule for store data
+
+Every store data endpoint uses `stores.access.store_access_required`:
+
+- `401` without a session.
+- `403` for a store that does not exist or is not linked to the account. Both answers are identical, so they never reveal whether a store exists, and they contain no store data. Superusers need a link too.
+
+## Add or update a dependency
 
 1. Add or change the package in `pyproject.toml` with an exact version (`==`).
 2. Regenerate `requirements.lock` with [uv](https://docs.astral.sh/uv/) (`python -m pip install uv`). The `--universal` option writes one lock for Windows, Linux and macOS.
