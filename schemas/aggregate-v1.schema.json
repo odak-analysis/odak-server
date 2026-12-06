@@ -43,7 +43,9 @@
         "aisle_id": { "$ref": "#/$defs/code" },
         "visit_count": { "$ref": "#/$defs/count" },
         "total_dwell_seconds": { "type": "number", "minimum": 0 }
-      }
+      },
+      "if": { "properties": { "visit_count": { "const": 0 } } },
+      "then": { "properties": { "total_dwell_seconds": { "const": 0 } } }
     }
   }
 }
