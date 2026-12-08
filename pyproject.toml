@@ -3,14 +3,20 @@ name = "odak-server"
 version = "0.1.0"
 description = "ODAK central server"
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "Django==6.1.4",
+    "psycopg[binary]==3.3.9",
+    "python-dotenv==1.2.4",
+]
 
 [project.optional-dependencies]
 dev = [
     "jsonschema==4.26.0",
     "pytest==9.2.0",
+    "pytest-django==4.14.0",
     "rfc3339-validator==0.1.4",
 ]
 
 [tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]

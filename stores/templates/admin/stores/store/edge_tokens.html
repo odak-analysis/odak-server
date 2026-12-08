@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url 'admin:stores_store_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<p class="errornote">
+  Copy each token into the edge configuration now. Only a hash is stored, so the
+  tokens cannot be shown again. The previous tokens of these stores no longer work.
+</p>
+<table>
+  <thead>
+    <tr><th scope="col">Store</th><th scope="col">Edge token</th></tr>
+  </thead>
+  <tbody>
+    {% for store, token in tokens %}
+    <tr>
+      <td>{{ store.code }} ({{ store.name }})</td>
+      <td><code>{{ token }}</code></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p><a href="{% url 'admin:stores_store_changelist' %}">Back to the store list</a></p>
+{% endblock %}
