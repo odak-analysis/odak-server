@@ -2,7 +2,7 @@
 
 The central server of ODAK (Observe, Detect, Analyze, Know). It receives the aggregated numbers that the edge modules in the stores send, and it manages accounts and store links. It never receives video.
 
-The [aggregate data format](docs/aggregate-format.md) describes what the edge sends to the server. Its [JSON Schema](schemas/aggregate-v1.schema.json) validates example payloads.
+The [aggregate data format](docs/aggregate-format.md) describes what the edge sends to the server. The server validates every payload against its [JSON Schema](schemas/aggregate-v1.schema.json).
 
 ## Development setup
 
@@ -120,6 +120,83 @@ Every store data endpoint uses `stores.access.store_access_required`:
 
 - `401` without a session.
 - `403` for a store that does not exist or is not linked to the account. Both answers are identical, so they never reveal whether a store exists, and they contain no store data. Superusers need a link too.
+
+### Store data endpoints
+
+- The answers of `/api/stores` and `/api/stores/<store code>/overview` carry `Cache-Control: no-store, private`, so no browser or proxy keeps a copy of a store's data.
+- A request with a method an endpoint does not accept gets `405` with an `Allow` header and a JSON `detail`.
+- The hourly rows are read-only in the admin (*Aggregates*): only the edge writes them.
+
+### Edge: send aggregates
+
+`POST /api/edge/aggregates`
+
+The edge computer signs in with its store's edge token (see *Administration*), not with a session, so it needs no CSRF token. The body is a payload in the [aggregate data format v1](docs/aggregate-format.md).
+
+```http
+POST /api/edge/aggregates
+Authorization: Bearer <edge token>
+Content-Type: application/json
+
+{
+  "version": 1,
+  "store_id": "store-01",
+  "sent_at": "2026-12-01T11:05:00+03:00",
+  "records": [
+    { "date": "2026-12-01", "hour": 10, "entry_count": 15 },
+    { "date": "2026-12-01", "hour": 10, "aisle_id": "aisle-02", "visit_count": 4, "total_dwell_seconds": 135.5 }
+  ]
+}
+```
+
+```json
+{ "stored": { "entries": 1, "aisles": 1 } }
+```
+
+| Status | When |
+|---|---|
+| `200` | The payload was saved. A record whose key was sent before replaces the stored values, so repeating a payload changes nothing. |
+| `400` | The body is not JSON, breaks the schema, repeats a key, or names an aisle code that the store does not have. `detail` gives the reason. Nothing from the payload is saved. |
+| `401` | No `Authorization: Bearer` header, or a token that belongs to no store. |
+| `403` | `store_id` is not the store that the token belongs to. |
+
+### Dashboard: list stores
+
+`GET /api/stores` returns the stores linked to the signed-in account, or `401`.
+
+```json
+{
+  "stores": [
+    { "code": "store-01", "name": "Bornova", "time_zone": "Europe/Istanbul" }
+  ]
+}
+```
+
+### Dashboard: store overview
+
+`GET /api/stores/<store code>/overview?date=YYYY-MM-DD` returns one day of a store. Without `date`, it uses today in the store's time zone. It follows the access rule above, and answers `400` for a date that is not `YYYY-MM-DD`.
+
+```json
+{
+  "store": { "code": "store-01", "name": "Bornova", "time_zone": "Europe/Istanbul" },
+  "date": "2026-12-05",
+  "total_entries": 22,
+  "entries_by_hour": [
+    { "hour": 0, "entry_count": null },
+    { "hour": 9, "entry_count": 0 },
+    { "hour": 10, "entry_count": 15 },
+    { "hour": 11, "entry_count": 7 }
+  ],
+  "aisles": [
+    { "code": "aisle-01", "name": "Dairy", "visits": 6, "average_dwell_seconds": 32.6 },
+    { "code": "aisle-02", "name": "Bakery", "visits": 0, "average_dwell_seconds": null }
+  ]
+}
+```
+
+- `entries_by_hour` always has 24 items, for hours 0–23 (shortened above). `entry_count` is `null` for an hour the edge did not measure and `0` for a measured hour without entries.
+- `total_entries` is the sum of the measured hours.
+- `aisles` lists every aisle of the store. `average_dwell_seconds` is the total dwell time divided by the visits, rounded to one decimal, and `null` when there were no visits.
 
 ## Add or update a dependency
 
