@@ -12,7 +12,7 @@ def store_data_view(request, store):
     return JsonResponse({"store": store.code, "name": store.name})
 
 
-# The data endpoints arrive in ODK-55; this test-only route applies the same rule.
+# A test-only route, so the rule is tested apart from the real data endpoints.
 urlpatterns = [path("stores/<slug:store_code>/data", store_data_view)]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls(__name__)]
