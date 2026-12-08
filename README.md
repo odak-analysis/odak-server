@@ -88,7 +88,7 @@ In the MVP the team manages everything in the Django admin (`/admin/`):
 
 - **Users:** dashboard accounts.
 - **Stores:** code (e.g. `store-01`), name and IANA time zone (e.g. `Europe/Istanbul`), with their aisles and linked accounts. Store and aisle codes are the codes used in the edge configuration and in the [aggregate data format](docs/aggregate-format.md).
-- **Edge token:** select a store in the store list and run *Generate a new edge token*. The token is shown once in the message at the top of the page; copy it into the edge configuration. Only its SHA-256 hash is stored, so it cannot be shown again. Generating a new token replaces the old one.
+- **Edge token:** select one or more stores in the store list and run *Generate a new edge token*. The tokens are shown once on the page that follows, which browsers are told not to cache; copy them into the edge configuration. Only their SHA-256 hashes are stored, and the raw tokens never enter the session or the message store, so they cannot be shown again. Generating a new token replaces the old one. The action needs the *Can change store* permission.
 - **Store memberships:** which account may see which store.
 
 ## API

@@ -1,4 +1,6 @@
-from django.contrib import admin, messages
+from django.contrib import admin
+from django.template.response import TemplateResponse
+from django.utils.cache import add_never_cache_headers
 
 from .models import Aisle, Store, StoreMembership
 
@@ -26,17 +28,26 @@ class StoreAdmin(admin.ModelAdmin):
     def has_edge_token(self, obj):
         return obj.has_edge_token
 
-    @admin.action(description="Generate a new edge token (replaces the old one)")
+    @admin.action(
+        description="Generate a new edge token (replaces the old one)",
+        permissions=["change"],
+    )
     def generate_edge_token(self, request, queryset):
-        for store in queryset:
-            token = store.generate_edge_token()
-            # Shown once; only the hash is stored.
-            self.message_user(
-                request,
-                f"New edge token for {store.code}: {token} — copy it now, "
-                "it will not be shown again.",
-                level=messages.WARNING,
-            )
+        # The tokens go straight into this response and nowhere else: not into
+        # the message framework, which can keep them in the session table.
+        tokens = [(store, store.generate_edge_token()) for store in queryset]
+        response = TemplateResponse(
+            request,
+            "admin/stores/store/edge_tokens.html",
+            {
+                **self.admin_site.each_context(request),
+                "title": "New edge tokens",
+                "opts": self.model._meta,
+                "tokens": tokens,
+            },
+        )
+        add_never_cache_headers(response)
+        return response
 
 
 @admin.register(Aisle)
