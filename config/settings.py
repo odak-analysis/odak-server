@@ -129,6 +129,8 @@ CSRF_COOKIE_HTTPONLY = False  # The dashboard reads it to fill X-CSRFToken.
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+# API routes answer a failed CSRF check with JSON; the admin keeps the HTML page.
+CSRF_FAILURE_VIEW = "accounts.csrf.csrf_failure"
 
 
 # Internationalization

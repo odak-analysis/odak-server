@@ -109,10 +109,10 @@ During development the dashboard forwards `/api` to this server from its Vite de
 | Method and path | Result |
 |---|---|
 | `GET /api/auth/session` | `200 {"user": {"username": "..."}}` when signed in, otherwise `401`. Sets the CSRF cookie. |
-| `POST /api/auth/login` with `{"username": "...", "password": "..."}` | `200 {"user": {...}}`; `401` for a wrong username or password; `400` for a malformed body; `403` without a CSRF token. |
+| `POST /api/auth/login` with `{"username": "...", "password": "..."}` | `200 {"user": {...}}`; `401` for a wrong username or password; `400` for a malformed body; `403` without a valid CSRF token. |
 | `POST /api/auth/logout` | `204`. Ends the session. |
 
-Errors have the form `{"detail": "message"}`.
+Errors have the form `{"detail": "message"}`. This includes a failed CSRF check on any `/api/` route: `403` with a `detail` that explains how to send the token. Pages outside `/api/`, such as the admin, keep Django's HTML CSRF page.
 
 ### Access rule for store data
 

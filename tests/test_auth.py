@@ -82,7 +82,17 @@ def test_sign_in_without_csrf_token_is_rejected(user):
         content_type="application/json",
     )
     assert response.status_code == 403
+    assert response["Content-Type"] == "application/json"
+    assert "X-CSRFToken" in response.json()["detail"]
     assert client.get("/api/auth/session").status_code == 401
+
+
+def test_admin_keeps_the_html_csrf_page():
+    client = Client(enforce_csrf_checks=True)
+    response = client.post("/admin/login/", {"username": "x", "password": "y"})
+
+    assert response.status_code == 403
+    assert response["Content-Type"].startswith("text/html")
 
 
 def test_sign_out(csrf_client, user):
