@@ -63,7 +63,7 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins allowed to send signed-in POSTs, e.g. the dashboard development server `http://localhost:5173`. |
 | `DJANGO_SECURE_COOKIES` | `true` behind HTTPS, so cookies are sent only over HTTPS. Default `false`. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database connection. |
-| `ODAK_DEMO_MEMBER_PASSWORD`, `ODAK_DEMO_OUTSIDER_PASSWORD` | Optional. Passwords of the two demo accounts that `setup_demo` creates (see [Demo store](#demo-store)). If empty or unset, the command asks for them. |
+| `ODAK_DEMO_MEMBER_PASSWORD`, `ODAK_DEMO_OUTSIDER_PASSWORD` | Optional. Passwords of the two demo accounts that `setup_demo` creates (see [Demo store](#demo-store)). If empty or unset, the command asks for them in a terminal; with `--no-input`, or without a terminal, it stops instead. |
 
 ### 5. Migrate, create an admin account and run the server
 
@@ -106,13 +106,14 @@ It creates:
 - the account `demo-manager`, linked to the store, and the account `demo-outsider`, not linked to any store, to show the access check;
 - an edge token, printed once. Copy it into `ODAK_EDGE_TOKEN` on the edge. Do not run the command on a shared screen.
 
-The passwords come from `ODAK_DEMO_MEMBER_PASSWORD` and `ODAK_DEMO_OUTSIDER_PASSWORD`; when a variable is not set, the command asks for the password. Passwords are checked with the same rules as the admin. With `--no-input` it never asks and stops if a password is missing. Nothing is written before every password has been accepted.
+The passwords come from `ODAK_DEMO_MEMBER_PASSWORD` and `ODAK_DEMO_OUTSIDER_PASSWORD`; when a variable is empty or not set, the command asks for the password in the terminal (PowerShell or Command Prompt; Git Bash may not count as a terminal, and the command then stops with a message). Passwords are checked with the same rules as the admin. With `--no-input` it never asks and stops if a password is missing. Nothing is written before every password has been accepted.
 
 The command can be run again safely:
 
 - It creates no duplicates and deletes nothing. A wrong store name, time zone or aisle name is corrected.
 - Existing accounts keep their passwords, and the existing edge token keeps working. Add `--new-token` to replace the token; the old token then stops working.
-- It warns, without changing anything, when a demo account is staff or a superuser, or when `demo-outsider` is linked to the store.
+- It warns, without changing anything, when a demo account is staff or a superuser, cannot sign in (inactive or without a password), or when `demo-outsider` is linked to the store.
+- It prints what it did only after everything has been saved; if it stops with an error, nothing was saved.
 
 ## API
 
