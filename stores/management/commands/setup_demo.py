@@ -129,6 +129,11 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(
                 f"Warning: {username} is a staff or superuser account; the demo expects a plain account."
             ))
+        if not user.is_active or not user.has_usable_password():
+            self.stdout.write(self.style.WARNING(
+                f"Warning: {username} cannot sign in (inactive or without a password). "
+                "Fix it in the admin; this command keeps existing accounts as they are."
+            ))
         is_member = StoreMembership.objects.filter(user=user, store=store).exists()
         if linked and not is_member:
             StoreMembership.objects.create(user=user, store=store)

@@ -201,6 +201,24 @@ def test_linked_outsider_is_warned_about_but_not_unlinked(passwords):
     assert StoreMembership.objects.filter(user=outsider, store=store).exists()
 
 
+def test_inactive_account_is_warned_about(passwords):
+    get_user_model().objects.create_user("demo-manager", password=MEMBER_PASSWORD, is_active=False)
+
+    assert "Warning: demo-manager cannot sign in" in run()
+
+
+def test_account_without_password_is_warned_about(passwords):
+    get_user_model().objects.create_user("demo-outsider")
+
+    assert "Warning: demo-outsider cannot sign in" in run()
+
+
+def test_working_accounts_get_no_sign_in_warning(passwords):
+    run()
+
+    assert "cannot sign in" not in run()
+
+
 def test_staff_account_is_warned_about(passwords):
     get_user_model().objects.create_user("demo-manager", password=MEMBER_PASSWORD, is_staff=True)
 
