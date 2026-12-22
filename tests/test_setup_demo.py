@@ -174,6 +174,21 @@ def test_empty_or_weak_password_writes_nothing(passwords, monkeypatch, weak):
     assert not get_user_model().objects.exists()
 
 
+def test_late_failure_writes_nothing_and_reports_nothing(passwords, monkeypatch):
+    def fail(store):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(Store, "generate_edge_token", fail)
+    out = StringIO()
+
+    with pytest.raises(RuntimeError):
+        call_command("setup_demo", stdout=out)
+
+    assert not Store.objects.exists()
+    assert not get_user_model().objects.exists()
+    assert out.getvalue() == ""
+
+
 def test_existing_account_needs_no_password(passwords, monkeypatch):
     run()
     monkeypatch.delenv("ODAK_DEMO_MEMBER_PASSWORD")

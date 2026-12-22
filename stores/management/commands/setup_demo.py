@@ -57,6 +57,9 @@ class Command(BaseCommand):
             if not User.objects.filter(username=username).exists()
         }
 
+        # Nothing is reported before the writes are committed, so a failure
+        # never prints a "created" line for something that was rolled back.
+        self._messages = []
         with transaction.atomic():
             store = self._store()
             self._aisle(store)
@@ -66,6 +69,8 @@ class Command(BaseCommand):
             if new_token or not store.has_edge_token:
                 token = store.generate_edge_token()
 
+        for message in self._messages:
+            self.stdout.write(message)
         if token is None:
             self.stdout.write(
                 f"Edge token of {store.code}: kept (the existing token still works). "
@@ -122,33 +127,37 @@ class Command(BaseCommand):
         if created:
             user.set_password(password)
             user.save(update_fields=["password"])
-            self.stdout.write(f"Account {username}: created")
+            self._say(f"Account {username}: created")
         else:
-            self.stdout.write(f"Account {username}: exists, password kept")
+            self._say(f"Account {username}: exists, password kept")
         if user.is_staff or user.is_superuser:
-            self.stdout.write(self.style.WARNING(
+            self._say(self.style.WARNING(
                 f"Warning: {username} is a staff or superuser account; the demo expects a plain account."
             ))
         if not user.is_active or not user.has_usable_password():
-            self.stdout.write(self.style.WARNING(
+            self._say(self.style.WARNING(
                 f"Warning: {username} cannot sign in (inactive or without a password). "
                 "Fix it in the admin; this command keeps existing accounts as they are."
             ))
         is_member = StoreMembership.objects.filter(user=user, store=store).exists()
         if linked and not is_member:
             StoreMembership.objects.create(user=user, store=store)
-            self.stdout.write(f"Account {username}: linked to {store.code}")
+            self._say(f"Account {username}: linked to {store.code}")
         elif not linked and is_member:
             # Nothing is deleted; the team removes the link in the admin if it is wrong.
-            self.stdout.write(self.style.WARNING(
+            self._say(self.style.WARNING(
                 f"Warning: {username} is linked to {store.code}, so the access check will not show a refusal. "
                 "Remove the link in the admin."
             ))
 
     def _report(self, label, created, changed):
         if created:
-            self.stdout.write(f"{label}: created")
+            self._say(f"{label}: created")
         elif changed:
-            self.stdout.write(f"{label}: updated {', '.join(changed)}")
+            self._say(f"{label}: updated {', '.join(changed)}")
         else:
-            self.stdout.write(f"{label}: unchanged")
+            self._say(f"{label}: unchanged")
+
+    def _say(self, message):
+        # Printed only after the transaction has been committed (see handle).
+        self._messages.append(message)
