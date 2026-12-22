@@ -163,7 +163,7 @@ def test_empty_variable_counts_as_not_set(passwords, monkeypatch):
     assert authenticate(username="demo-outsider", password=OUTSIDER_PASSWORD) is not None
 
 
-@pytest.mark.parametrize("weak", ["   ", "12345678", "short", "demo-outsider1"])
+@pytest.mark.parametrize("weak", ["   ", " " * 10, "12345678", "short", "demo-outsider1"])
 def test_empty_or_weak_password_writes_nothing(passwords, monkeypatch, weak):
     monkeypatch.setenv("ODAK_DEMO_OUTSIDER_PASSWORD", weak)
 
