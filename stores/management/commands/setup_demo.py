@@ -86,8 +86,13 @@ class Command(BaseCommand):
         # An empty variable, as left by .env.example, counts as not set.
         password = os.environ.get(variable) or None
         if password is None:
-            if not interactive or not can_prompt():
-                raise CommandError(f"Set {variable} to create the account {username}.")
+            if not interactive:
+                raise CommandError(f"Set {variable} to create the account {username} (--no-input).")
+            if not can_prompt():
+                raise CommandError(
+                    f"Set {variable} to create the account {username}; "
+                    "there is no terminal to ask for the password."
+                )
             password = getpass.getpass(f"Password for {username}: ")
             if password != getpass.getpass(f"Password for {username} (again): "):
                 raise CommandError(f"The two passwords for {username} do not match.")

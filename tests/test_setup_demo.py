@@ -125,7 +125,7 @@ def test_missing_password_without_terminal_does_not_prompt(no_passwords, monkeyp
     monkeypatch.setattr(setup_demo, "can_prompt", lambda: False)
     monkeypatch.setattr(setup_demo.getpass, "getpass", pytest.fail)
 
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="no terminal to ask"):
         run()
 
 
